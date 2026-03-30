@@ -1,0 +1,211 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Colores corporativos EVVI */
+    --evvi-aqua: 184 100% 36%;
+    --evvi-aqua-dark: 184 100% 29%;
+    --evvi-aqua-light: 184 60% 94%;
+    --evvi-text: 0 0% 20%;
+    --evvi-text-secondary: 0 0% 40%;
+    --evvi-text-light: 0 0% 60%;
+    --evvi-white: 0 0% 100%;
+    --evvi-gray: 0 0% 96%;
+    --evvi-border: 0 0% 88%;
+    
+    /* Variables shadcn/ui adaptadas */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 20%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 20%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 20%;
+    --primary: 184 100% 36%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 20%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 184 60% 94%;
+    --accent-foreground: 184 100% 29%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 88%;
+    --input: 0 0% 88%;
+    --ring: 184 100% 36%;
+    --radius: 0.75rem;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 0 0% 20%;
+    --sidebar-primary: 184 100% 36%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 184 60% 94%;
+    --sidebar-accent-foreground: 184 100% 29%;
+    --sidebar-border: 0 0% 88%;
+    --sidebar-ring: 184 100% 36%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Open Sans', sans-serif;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+  }
+}
+
+@layer utilities {
+  .text-evvi-aqua {
+    color: hsl(184, 100%, 36%);
+  }
+  
+  .bg-evvi-aqua {
+    background-color: hsl(184, 100%, 36%);
+  }
+  
+  .border-evvi-aqua {
+    border-color: hsl(184, 100%, 36%);
+  }
+  
+  .text-evvi-text {
+    color: hsl(0, 0%, 20%);
+  }
+  
+  .bg-evvi-light {
+    background-color: hsl(184, 60%, 94%);
+  }
+  
+  /* Animaciones */
+  .fade-in {
+    animation: fadeIn 0.3s ease-out;
+  }
+  
+  .slide-in-left {
+    animation: slideInLeft 0.3s ease-out;
+  }
+  
+  .slide-up {
+    animation: slideUp 0.4s ease-out;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  @keyframes slideInLeft {
+    from { transform: translateX(-100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  
+  /* Scrollbar personalizada */
+  .scrollbar-evvi::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  .scrollbar-evvi::-webkit-scrollbar-track {
+    background: hsl(0, 0%, 96%);
+    border-radius: 4px;
+  }
+  
+  .scrollbar-evvi::-webkit-scrollbar-thumb {
+    background: hsl(184, 100%, 36%);
+    border-radius: 4px;
+  }
+  
+  .scrollbar-evvi::-webkit-scrollbar-thumb:hover {
+    background: hsl(184, 100%, 29%);
+  }
+}
+
+/* Estilos para impresión/PDF */
+/* ===== CABECERA PDF ===== */
+
+.pdf-header {
+  display: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  #print-root {
+    margin-left: 0 !important;
+  }
+
+  body {
+    font-size: 12pt;
+  }
+
+  .page-break {
+    page-break-before: always;
+  }
+
+  .pdf-header {
+    display: block;
+    margin-bottom: 20px;
+  }
+
+  .pdf-header-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-bottom: 12px;
+  }
+
+  .pdf-logo {
+    height: 56px;
+    width: auto;
+    object-fit: contain;
+    margin-bottom: 4px;
+  }
+
+  .pdf-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pdf-brand {
+    font-size: 18px;
+    font-weight: 700;
+    color: hsl(184, 100%, 36%);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .pdf-tagline {
+    font-size: 13px;
+    color: #444;
+    font-weight: 400;
+  }
+
+  .pdf-header-divider {
+    height: 2px;
+    background-color: hsl(184, 100%, 36%);
+    margin-top: 8px;
+  }
+}

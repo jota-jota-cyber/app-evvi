@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import React from 'react';
+
+
+interface SeccionesVisibles {
+  resumen: boolean;
+  precio: boolean;
+  destinos: boolean;
+  alojamiento: boolean;
+  diario: boolean;
+  mapa: boolean;
+  transporte: boolean;
+  informacion: boolean;
+  documentos: boolean;
+  contacto: boolean;
+}
+
+interface Props {
+  visibles: SeccionesVisibles;
+  onChange: (nuevas: SeccionesVisibles) => void;
+}
+
+export function SelectorSecciones({ visibles, onChange }: Props) {
+  const [abierto, setAbierto] = useState(false);
+
+  const toggleSeccion = (seccion: keyof SeccionesVisibles) => {
+    const nuevas = { ...visibles, [seccion]: !visibles[seccion] };
+    onChange(nuevas);
+  };
+
+  const secciones = [
+    { key: 'resumen', label: 'Resumen' },
+    { key: 'precio', label: 'Precios' },
+    { key: 'destinos', label: 'Destinos' },
+    { key: 'alojamiento', label: 'Alojamiento' },
+    { key: 'diario', label: 'Itinerario' },
+    { key: 'mapa', label: 'Mapa' },
+    { key: 'transporte', label: 'Transporte' },
+    { key: 'informacion', label: 'Información' },
+    { key: 'documentos', label: 'Documentos' },
+    { key: 'contacto', label: 'Contacto' }
+  ];
+
+  return (
+    <div className="fixed top-20 right-4 bg-white p-4 rounded-lg shadow-xl border z-50 max-w-sm w-full max-h-96 overflow-y-auto">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-bold text-lg text-gray-800">Secciones visibles</h3>
+        <Button variant="ghost" size="sm" onClick={() => setAbierto(!abierto)}>
+          {abierto ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </Button>
+      </div>
+      
+      {abierto && (
+        <div className="space-y-2">
+          {secciones.map(({ key, label }) => (
+            <label key={key} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded cursor-pointer">
+              <input
+                type="checkbox"
+                checked={visibles[key as keyof SeccionesVisibles]}
+                onChange={() => toggleSeccion(key as keyof SeccionesVisibles)}
+                className="w-4 h-4 rounded"
+              />
+              <span className="text-sm font-medium">{label}</span>
+            </label>
+          ))}
+        </div>
+      )}
+      
+      <Button 
+        className="w-full mt-3 bg-[#00ADB9] hover:bg-[#008A93]"
+        onClick={() => {
+          const todasOn = Object.fromEntries(
+            secciones.map(s => [s.key, true])
+          ) as SeccionesVisibles;
+          onChange(todasOn);
+        }}
+      >
+        Todo visible
+      </Button>
+    </div>
+  );
+}
+export {};

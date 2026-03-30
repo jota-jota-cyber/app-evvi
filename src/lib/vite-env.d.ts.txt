@@ -1,0 +1,15 @@
+/// <reference types="vite/client" />
+
+declare module '@/types' {
+  export interface Viaje {
+    id: string;
+    titulo: string;
+    // ... resto de tus tipos
+  }
+  
+  export interface Plantilla {
+    id: string;
+    nombre: string;
+    // ... resto de tus tipos
+  }
+}

@@ -1,0 +1,259 @@
+import { useState, useEffect, useCallback } from 'react';
+import { guardarViaje, cargarViaje } from '@/lib/viajesDB';
+import type { Viaje, Plantilla } from '@/types';
+import { viajeEjemplo, plantillas } from '@/data/viajeEjemplo';
+
+const STORAGE_KEY = 'evvi-viaje-actual';
+const VISITAS_KEY = 'evvi-viaje-visitas';
+
+export function useViaje() {
+  const [viaje, setViaje] = useState<Viaje>(viajeEjemplo);
+  const [modoEdicion, setModoEdicion] = useState(true);
+  const [visitas, setVisitas] = useState(0);
+  const [cargando, setCargando] = useState(true);
+
+  // Cargar viaje desde Firebase o localStorage al iniciar
+  useEffect(() => {
+    const cargarViajeInicial = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const viajeId = params.get('viaje');
+
+      if (viajeId) {
+        console.log('🔍 Buscando viaje en Firebase:', viajeId);
+
+        // Intentar cargar desde Firebase
+        const viajeFirebase = await cargarViaje(viajeId);
+
+        if (viajeFirebase) {
+          console.log('✅ Viaje cargado desde Firebase');
+          setViaje(viajeFirebase);
+        } else {
+          console.log('❌ Viaje no encontrado en Firebase, intentando localStorage');
+          const guardado = localStorage.getItem(STORAGE_KEY);
+          if (guardado) {
+            try {
+              const viajeParseado = JSON.parse(guardado);
+              setViaje(viajeParseado);
+            } catch (error) {
+              console.error('Error al cargar viaje:', error);
+              setViaje(viajeEjemplo);
+            }
+          } else {
+            setViaje(viajeEjemplo);
+          }
+        }
+      } else {
+        // Sin parámetro de URL, cargar desde localStorage
+        const guardado = localStorage.getItem(STORAGE_KEY);
+        if (guardado) {
+          try {
+            const viajeParseado = JSON.parse(guardado);
+            setViaje(viajeParseado);
+          } catch (error) {
+            console.error('Error al cargar viaje:', error);
+            setViaje(viajeEjemplo);
+          }
+        }
+      }
+
+      const visitasGuardadas = localStorage.getItem(VISITAS_KEY);
+      if (visitasGuardadas) {
+        setVisitas(parseInt(visitasGuardadas, 10));
+      }
+
+      setCargando(false);
+    };
+
+    cargarViajeInicial();
+  }, []);
+
+  // Guardar viaje en localStorage cuando cambie
+  useEffect(() => {
+    if (!cargando) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(viaje));
+    }
+  }, [viaje, cargando]);
+
+  // Guardar visitas en localStorage
+  useEffect(() => {
+    localStorage.setItem(VISITAS_KEY, visitas.toString());
+  }, [visitas]);
+
+  // Incrementar visitas
+  const incrementarVisitas = useCallback(() => {
+    setVisitas((prev) => prev + 1);
+  }, []);
+
+  // Actualizar campo del viaje
+  const actualizarViaje = useCallback((campo: keyof Viaje, valor: any) => {
+    setViaje((prev) => ({
+      ...prev,
+      [campo]: valor,
+      ultimaModificacion: new Date().toISOString(),
+    }));
+  }, []);
+
+  // Actualizar alojamiento
+  const actualizarAlojamiento = useCallback(
+    (id: string, datos: Partial<Viaje['alojamientos'][0]>) => {
+      setViaje((prev) => ({
+        ...prev,
+        alojamientos: prev.alojamientos.map((a) =>
+          a.id === id ? { ...a, ...datos } : a
+        ),
+        ultimaModificacion: new Date().toISOString(),
+      }));
+    },
+    []
+  );
+
+  // Añadir alojamiento
+  const agregarAlojamiento = useCallback(
+    (alojamiento: Viaje['alojamientos'][0]) => {
+      setViaje((prev) => ({
+        ...prev,
+        alojamientos: [...prev.alojamientos, alojamiento],
+        ultimaModificacion: new Date().toISOString(),
+      }));
+    },
+    []
+  );
+
+  // Eliminar alojamiento
+  const eliminarAlojamiento = useCallback((id: string) => {
+    setViaje((prev) => ({
+      ...prev,
+      alojamientos: prev.alojamientos.filter((a) => a.id !== id),
+      ultimaModificacion: new Date().toISOString(),
+    }));
+  }, []);
+
+  // Actualizar día del itinerario
+  const actualizarDia = useCallback(
+    (dia: number, datos: Partial<Viaje['itinerario'][0]>) => {
+      setViaje((prev) => ({
+        ...prev,
+        itinerario: prev.itinerario.map((d) =>
+          d.dia === dia ? { ...d, ...datos } : d
+        ),
+        ultimaModificacion: new Date().toISOString(),
+      }));
+    },
+    []
+  );
+
+  // Actualizar precio
+  const actualizarPrecio = useCallback(
+    (index: number, datos: Partial<Viaje['precios'][0]>) => {
+      setViaje((prev) => ({
+        ...prev,
+        precios: prev.precios.map((p, i) =>
+          i === index ? { ...p, ...datos } : p
+        ),
+        ultimaModificacion: new Date().toISOString(),
+      }));
+    },
+    []
+  );
+
+  // Calcular total del viaje
+  const calcularTotal = useCallback(() => {
+    return viaje.precios.reduce((total, precio) => total + precio.total, 0);
+  }, [viaje.precios]);
+
+  // Calcular total por persona
+  const calcularTotalPorPersona = useCallback(() => {
+    const total = calcularTotal();
+    return viaje.numViajeros > 0 ? total / viaje.numViajeros : total;
+  }, [calcularTotal, viaje.numViajeros]);
+
+  // Crear nuevo viaje desde plantilla (usando estructura de la plantilla)
+  const crearDesdePlantilla = useCallback(
+    async (plantilla: Plantilla) => {
+      const estructura: any = (plantilla as any).estructura || {};
+
+      const nuevoViaje: Viaje = {
+        ...viajeEjemplo,
+        ...estructura,
+        id: `evvi-${Date.now()}`,
+        titulo: plantilla.nombre,
+        tipo: estructura.tipo || plantilla.tipo,
+        duracionDias: estructura.duracionDias ?? plantilla.duracionDias,
+        duracionNoches:
+          estructura.duracionNoches ??
+          (plantilla.duracionDias ? plantilla.duracionDias - 1 : 0),
+        destinos:
+          estructura.destinos ??
+          plantilla.destinosBase ??
+          viajeEjemplo.destinos,
+        imagenHero:
+          estructura.imagenHero ??
+          plantilla.imagenHero ??
+          viajeEjemplo.imagenHero,
+        referencia: `REF-${Date.now().toString(36).toUpperCase()}`,
+        precios: [],
+        visitas: 0,
+        ultimaModificacion: new Date().toISOString(),
+      };
+
+      try {
+        const viajeId = await guardarViaje(nuevoViaje);
+        nuevoViaje.id = viajeId;
+        console.log('✅ Viaje guardado en Firebase con ID:', viajeId);
+      } catch (error) {
+        console.error('❌ Error al guardar en Firebase:', error);
+      }
+
+      setViaje(nuevoViaje);
+      setModoEdicion(true);
+      setVisitas(0);
+    },
+    [setViaje, setModoEdicion, setVisitas]
+  );
+
+  // Exportar datos del viaje
+  const exportarViaje = useCallback(() => {
+    return JSON.stringify(viaje, null, 2);
+  }, [viaje]);
+
+  // Importar datos del viaje
+  const importarViaje = useCallback((json: string) => {
+    try {
+      const datos = JSON.parse(json);
+      setViaje(datos);
+      return true;
+    } catch (error) {
+      console.error('Error al importar viaje:', error);
+      return false;
+    }
+  }, []);
+
+  // Resetear a viaje de ejemplo
+  const resetearViaje = useCallback(() => {
+    setViaje(viajeEjemplo);
+    setVisitas(0);
+  }, []);
+
+  return {
+    viaje,
+    setViaje,
+    modoEdicion,
+    setModoEdicion,
+    visitas,
+    incrementarVisitas,
+    cargando,
+    actualizarViaje,
+    actualizarAlojamiento,
+    agregarAlojamiento,
+    eliminarAlojamiento,
+    actualizarDia,
+    actualizarPrecio,
+    calcularTotal,
+    calcularTotalPorPersona,
+    crearDesdePlantilla,
+    resetearViaje,
+    exportarViaje,
+    importarViaje,
+    plantillas,
+  };
+}
